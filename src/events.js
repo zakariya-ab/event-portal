@@ -1,7 +1,7 @@
 export const events = [
   {
     title: "Cloud & CI/CD Workshop",
-    date: "2026-12-12",
+    date: "2026-13-12",
     place: "Room B204",
   },
   {
