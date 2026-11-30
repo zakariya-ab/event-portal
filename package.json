@@ -1,0 +1,10 @@
+{
+  "name": "event-portal",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node -e \"import('node:http').then(async ({default:http})=>{const fs=await import('node:fs/promises'),path=await import('node:path');const root=path.resolve('src');const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json'};http.createServer(async(req,res)=>{const urlPath=(req.url||'/').split('?')[0];const rel=urlPath==='/'?'index.html':urlPath.slice(1);const file=path.resolve(root,rel);if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}try{const data=await fs.readFile(file);res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'});res.end(data);}catch{res.writeHead(404).end('Not found');}}).listen(3000,()=>console.log('Event portal running at http://localhost:3000'));})\"",
+    "test": "node --test"
+  }
+}
