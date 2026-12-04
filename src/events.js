@@ -24,6 +24,11 @@ export const events = [
     date: "2027-01-08",
     place: "Lecture Hall A",
   },
+  {
+    title: "Web Accessibility Seminar",
+    date: "2027-01-08",
+    place: "Lecture Hall A",
+  },
 ];
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
