@@ -1,35 +1,68 @@
+/**
+ * @typedef {Object} PortalEvent
+ * @property {string} id Identifiant unique, par ex. "atelier-git-github".
+ * @property {string} title Titre affiché sur la carte.
+ * @property {string} date Date au format ISO "AAAA-MM-JJ".
+ * @property {string} place Lieu de l'événement.
+ * @property {string} category L'une des valeurs de {@link CATEGORIES}.
+ */
+
+/**
+ * Catégories autorisées, dans l'ordre d'affichage des filtres.
+ * @type {readonly string[]}
+ */
+export const CATEGORIES = Object.freeze([
+  "Atelier",
+  "Conférence",
+  "Concours",
+  "Vie du Master",
+]);
+
 // Exemples : les dates et les lieux ci-dessous sont fictifs et doivent être
 // remplacés par les dates et salles officielles du Master Génie Logiciel (FSA).
+/** @type {PortalEvent[]} */
 export const events = [
   {
+    id: "atelier-git-github",
     title: "Atelier Git et GitHub pour débuter",
     date: "2027-01-20",
     place: "Salle de TP 2",
+    category: "Atelier",
   },
   {
+    id: "atelier-cloud-cicd",
     title: "Atelier Cloud Computing : déployer avec CI/CD",
     date: "2027-02-10",
     place: "Salle de TP 1",
+    category: "Atelier",
   },
   {
+    id: "conference-devops",
     title: "Conférence DevOps et qualité logicielle",
     date: "2027-03-03",
     place: "Amphithéâtre A",
+    category: "Conférence",
   },
   {
+    id: "hackathon-genie-logiciel",
     title: "Hackathon Génie Logiciel",
     date: "2027-04-16",
     place: "Salle polyvalente",
+    category: "Concours",
   },
   {
+    id: "journee-portes-ouvertes",
     title: "Journée portes ouvertes du Master",
     date: "2027-05-08",
     place: "Hall principal",
+    category: "Vie du Master",
   },
   {
+    id: "soutenance-mini-projets",
     title: "Soutenance des mini-projets Cloud",
     date: "2027-06-15",
     place: "Amphithéâtre B",
+    category: "Vie du Master",
   },
 ];
 
@@ -51,25 +84,148 @@ function isValidIsoDate(dateString) {
   );
 }
 
-export function isValidEvent(event) {
-  if (!event || typeof event !== "object") {
-    return false;
-  }
-
-  const hasValidTitle =
-    typeof event.title === "string" && event.title.trim().length > 0;
-  const hasValidPlace =
-    typeof event.place === "string" && event.place.trim().length > 0;
-
-  return hasValidTitle && hasValidPlace && isValidIsoDate(event.date);
+function isNonEmptyString(value) {
+  return typeof value === "string" && value.trim().length > 0;
 }
 
+/**
+ * Valide un événement et renvoie la liste des problèmes trouvés.
+ *
+ * En mode strict (par défaut), `id` et `category` sont obligatoires.
+ * En mode non strict, ils ne sont vérifiés que s'ils sont présents.
+ *
+ * @param {unknown} event Événement à valider.
+ * @param {{ strict?: boolean }} [options]
+ * @returns {string[]} Messages d'erreur en français ; liste vide = valide.
+ */
+export function validateEvent(event, { strict = true } = {}) {
+  if (!event || typeof event !== "object" || Array.isArray(event)) {
+    return ["L'événement doit être un objet."];
+  }
+
+  const errors = [];
+
+  if (strict || event.id !== undefined) {
+    if (!isNonEmptyString(event.id)) {
+      errors.push("L'identifiant est obligatoire.");
+    }
+  }
+
+  if (!isNonEmptyString(event.title)) {
+    errors.push("Le titre est obligatoire.");
+  }
+
+  if (!isNonEmptyString(event.place)) {
+    errors.push("Le lieu est obligatoire.");
+  }
+
+  if (!isNonEmptyString(event.date)) {
+    errors.push("La date est obligatoire.");
+  } else if (!isValidIsoDate(event.date)) {
+    errors.push(
+      `La date "${event.date}" n'est pas une date valide au format AAAA-MM-JJ.`
+    );
+  }
+
+  if (strict || event.category !== undefined) {
+    if (!isNonEmptyString(event.category)) {
+      errors.push("La catégorie est obligatoire.");
+    } else if (!CATEGORIES.includes(event.category)) {
+      errors.push(`La catégorie "${event.category}" est inconnue.`);
+    }
+  }
+
+  return errors;
+}
+
+/**
+ * Indique si un événement est valide (titre, lieu et date corrects).
+ * Repose sur {@link validateEvent} en mode non strict : `id` et `category`
+ * sont vérifiés seulement s'ils sont fournis.
+ *
+ * @param {unknown} event Événement à vérifier.
+ * @returns {boolean} `true` si aucune erreur n'est trouvée.
+ */
+export function isValidEvent(event) {
+  return validateEvent(event, { strict: false }).length === 0;
+}
+
+/**
+ * Valide une liste complète d'événements en mode strict et vérifie que
+ * chaque identifiant n'apparaît qu'une fois.
+ *
+ * @param {unknown} eventList Liste à valider.
+ * @returns {string[]} Messages d'erreur ; liste vide = toute la liste est valide.
+ */
+export function validateEvents(eventList) {
+  if (!Array.isArray(eventList)) {
+    return ["La liste d'événements doit être un tableau."];
+  }
+
+  const errors = [];
+  const seenIds = new Set();
+  const reportedIds = new Set();
+
+  eventList.forEach((event, index) => {
+    const label = isNonEmptyString(event?.id)
+      ? `Événement ${index + 1} (${event.id})`
+      : `Événement ${index + 1}`;
+
+    for (const message of validateEvent(event)) {
+      errors.push(`${label} : ${message}`);
+    }
+
+    if (isNonEmptyString(event?.id)) {
+      if (seenIds.has(event.id) && !reportedIds.has(event.id)) {
+        errors.push(`L'identifiant "${event.id}" est utilisé plusieurs fois.`);
+        reportedIds.add(event.id);
+      }
+      seenIds.add(event.id);
+    }
+  });
+
+  return errors;
+}
+
+/**
+ * Trie des événements par date, puis par titre, sans modifier la liste reçue.
+ *
+ * @param {PortalEvent[]} eventList Événements à trier.
+ * @returns {PortalEvent[]} Nouvelle liste triée.
+ */
 export function sortEventsByDate(eventList) {
   return [...eventList].sort((a, b) => {
     if (a.date < b.date) return -1;
     if (a.date > b.date) return 1;
     return a.title.localeCompare(b.title);
   });
+}
+
+/**
+ * Prépare les événements à afficher : garde ceux qui sont valides en mode
+ * strict, ignore les doublons d'identifiant (la première occurrence est
+ * conservée) et trie le résultat par date.
+ *
+ * @param {unknown[]} eventList Événements bruts.
+ * @returns {PortalEvent[]} Événements affichables, triés par date.
+ */
+export function getDisplayableEvents(eventList) {
+  if (!Array.isArray(eventList)) {
+    return [];
+  }
+
+  const seenIds = new Set();
+  const displayable = [];
+
+  for (const event of eventList) {
+    if (validateEvent(event).length > 0 || seenIds.has(event.id)) {
+      continue;
+    }
+    seenIds.add(event.id);
+    displayable.push(event);
+  }
+
+  return sortEventsByDate(displayable);
 }
 
 const FRENCH_DATE_FORMAT = new Intl.DateTimeFormat("fr-FR", {
@@ -79,8 +235,12 @@ const FRENCH_DATE_FORMAT = new Intl.DateTimeFormat("fr-FR", {
   timeZone: "UTC",
 });
 
-// Formate une date ISO "AAAA-MM-JJ" en français, par ex. "15 janvier 2027".
-// Une date invalide est renvoyée telle quelle.
+/**
+ * Formate une date ISO "AAAA-MM-JJ" en français, par ex. "15 janvier 2027".
+ *
+ * @param {string} dateString Date au format ISO.
+ * @returns {string} Date en français, ou la valeur reçue si elle est invalide.
+ */
 export function formatDateFr(dateString) {
   if (!isValidIsoDate(dateString)) {
     return dateString;

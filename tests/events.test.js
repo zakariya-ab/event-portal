@@ -1,10 +1,14 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  CATEGORIES,
   events,
   formatDateFr,
+  getDisplayableEvents,
   isValidEvent,
   sortEventsByDate,
+  validateEvent,
+  validateEvents,
 } from "../src/events.js";
 
 describe("events portal data and helpers", () => {
@@ -87,5 +91,160 @@ describe("events portal data and helpers", () => {
 
     assert.equal(formatDateFr("2027-13-01"), "2027-13-01");
     assert.equal(formatDateFr("not-a-date"), "not-a-date");
+  });
+});
+
+const validEvent = {
+  id: "evt-1",
+  title: "Atelier test",
+  date: "2027-01-15",
+  place: "Salle 1",
+  category: "Atelier",
+};
+
+describe("validateEvent", () => {
+  it("returns an empty list for a valid event", () => {
+    assert.deepEqual(validateEvent(validEvent), []);
+  });
+
+  it("accepts every known category", () => {
+    for (const category of CATEGORIES) {
+      assert.deepEqual(validateEvent({ ...validEvent, category }), []);
+    }
+  });
+
+  it("rejects values that are not objects", () => {
+    for (const value of [null, undefined, "event", 42, []]) {
+      assert.deepEqual(validateEvent(value), ["L'événement doit être un objet."]);
+    }
+  });
+
+  it("reports a missing or blank id", () => {
+    assert.deepEqual(validateEvent({ ...validEvent, id: undefined }), [
+      "L'identifiant est obligatoire.",
+    ]);
+    assert.deepEqual(validateEvent({ ...validEvent, id: "  " }), [
+      "L'identifiant est obligatoire.",
+    ]);
+  });
+
+  it("reports blank title and place", () => {
+    assert.deepEqual(validateEvent({ ...validEvent, title: "", place: " " }), [
+      "Le titre est obligatoire.",
+      "Le lieu est obligatoire.",
+    ]);
+  });
+
+  it("distinguishes a missing date from an impossible one", () => {
+    assert.deepEqual(validateEvent({ ...validEvent, date: "" }), [
+      "La date est obligatoire.",
+    ]);
+    assert.deepEqual(validateEvent({ ...validEvent, date: "2027-02-30" }), [
+      'La date "2027-02-30" n\'est pas une date valide au format AAAA-MM-JJ.',
+    ]);
+  });
+
+  it("rejects an empty, missing or unknown category", () => {
+    assert.deepEqual(validateEvent({ ...validEvent, category: "" }), [
+      "La catégorie est obligatoire.",
+    ]);
+    assert.deepEqual(validateEvent({ ...validEvent, category: undefined }), [
+      "La catégorie est obligatoire.",
+    ]);
+    assert.deepEqual(validateEvent({ ...validEvent, category: "Sport" }), [
+      'La catégorie "Sport" est inconnue.',
+    ]);
+    assert.deepEqual(validateEvent({ ...validEvent, category: "atelier" }), [
+      'La catégorie "atelier" est inconnue.',
+    ]);
+  });
+
+  it("reports every problem at once", () => {
+    assert.equal(validateEvent({}).length, 5);
+  });
+
+  it("only requires id and category in strict mode", () => {
+    const legacy = { title: "Ancien", date: "2027-01-15", place: "Salle" };
+    assert.deepEqual(validateEvent(legacy, { strict: false }), []);
+    assert.equal(validateEvent(legacy).length, 2);
+    assert.deepEqual(
+      validateEvent({ ...legacy, category: "" }, { strict: false }),
+      ["La catégorie est obligatoire."]
+    );
+  });
+});
+
+describe("isValidEvent on top of validateEvent", () => {
+  it("is true exactly when the non-strict validation has no errors", () => {
+    assert.equal(isValidEvent(validEvent), true);
+    assert.equal(isValidEvent({ ...validEvent, category: "" }), false);
+    assert.equal(isValidEvent({ ...validEvent, category: "Sport" }), false);
+    assert.equal(isValidEvent({ ...validEvent, id: "" }), false);
+    assert.equal(isValidEvent(undefined), false);
+  });
+});
+
+describe("validateEvents", () => {
+  it("accepts the portal's own events", () => {
+    assert.deepEqual(validateEvents(events), []);
+  });
+
+  it("returns no errors for an empty list", () => {
+    assert.deepEqual(validateEvents([]), []);
+  });
+
+  it("rejects something that is not a list", () => {
+    assert.deepEqual(validateEvents(null), [
+      "La liste d'événements doit être un tableau.",
+    ]);
+  });
+
+  it("rejects duplicate ids once per id", () => {
+    const errors = validateEvents([
+      validEvent,
+      { ...validEvent, title: "Copie" },
+      { ...validEvent, title: "Autre copie" },
+    ]);
+    assert.deepEqual(errors, ['L\'identifiant "evt-1" est utilisé plusieurs fois.']);
+  });
+
+  it("prefixes event errors with their position and id", () => {
+    assert.deepEqual(
+      validateEvents([validEvent, { ...validEvent, id: "evt-2", category: "" }]),
+      ["Événement 2 (evt-2) : La catégorie est obligatoire."]
+    );
+    assert.deepEqual(validateEvents([{ ...validEvent, id: "" }]), [
+      "Événement 1 : L'identifiant est obligatoire.",
+    ]);
+  });
+});
+
+describe("getDisplayableEvents", () => {
+  it("returns the six portal events sorted by date", () => {
+    const displayable = getDisplayableEvents(events);
+    assert.equal(displayable.length, 6);
+    assert.deepEqual(
+      displayable.map((e) => e.date),
+      [...events.map((e) => e.date)].sort()
+    );
+  });
+
+  it("drops invalid events and later duplicates of an id", () => {
+    const list = [
+      { ...validEvent, id: "b", date: "2027-03-01" },
+      { ...validEvent, id: "a", date: "2027-02-01" },
+      { ...validEvent, id: "a", title: "Doublon", date: "2027-01-01" },
+      { ...validEvent, id: "c", category: "" },
+    ];
+    assert.deepEqual(
+      getDisplayableEvents(list).map((e) => e.id),
+      ["a", "b"]
+    );
+    assert.equal(list.length, 4, "input must not be mutated");
+  });
+
+  it("handles an empty list or a non-list", () => {
+    assert.deepEqual(getDisplayableEvents([]), []);
+    assert.deepEqual(getDisplayableEvents(undefined), []);
   });
 });
