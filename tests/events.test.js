@@ -1,6 +1,11 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { events, isValidEvent, sortEventsByDate } from "../src/events.js";
+import {
+  events,
+  formatDateFr,
+  isValidEvent,
+  sortEventsByDate,
+} from "../src/events.js";
 
 describe("events portal data and helpers", () => {
   it("contains only valid events", () => {
@@ -68,5 +73,19 @@ describe("events portal data and helpers", () => {
       ["2026-12-01", "2026-12-15", "2027-01-10"]
     );
     assert.equal(unsorted[0].date, "2027-01-10");
+  });
+
+  it("formats ISO dates in French", () => {
+    assert.equal(formatDateFr("2027-01-15"), "15 janvier 2027");
+    assert.equal(formatDateFr("2027-03-01"), "1 mars 2027");
+    assert.equal(formatDateFr("2027-12-31"), "31 décembre 2027");
+    assert.equal(formatDateFr("2028-02-29"), "29 février 2028");
+
+    for (const event of events) {
+      assert.notEqual(formatDateFr(event.date), event.date);
+    }
+
+    assert.equal(formatDateFr("2027-13-01"), "2027-13-01");
+    assert.equal(formatDateFr("not-a-date"), "not-a-date");
   });
 });

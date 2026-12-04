@@ -1,4 +1,9 @@
-import { events, isValidEvent, sortEventsByDate } from "./events.js";
+import {
+  events,
+  formatDateFr,
+  isValidEvent,
+  sortEventsByDate,
+} from "./events.js";
 
 function renderEvents() {
   const listEl = document.getElementById("events-list");
@@ -8,7 +13,9 @@ function renderEvents() {
   const validEvents = sortEventsByDate(events.filter(isValidEvent));
 
   if (countEl) {
-    countEl.textContent = `${validEvents.length} upcoming event${validEvents.length === 1 ? "" : "s"}`;
+    countEl.textContent = validEvents.length <= 1
+      ? `${validEvents.length} événement à venir`
+      : `${validEvents.length} événements à venir`;
   }
 
   listEl.replaceChildren();
@@ -16,7 +23,7 @@ function renderEvents() {
   if (validEvents.length === 0) {
     const empty = document.createElement("li");
     empty.className = "empty-state";
-    empty.textContent = "No valid events scheduled yet.";
+    empty.textContent = "Aucun événement prévu pour le moment.";
     listEl.appendChild(empty);
     return;
   }
@@ -28,7 +35,7 @@ function renderEvents() {
     const dateEl = document.createElement("time");
     dateEl.className = "event-date";
     dateEl.dateTime = event.date;
-    dateEl.textContent = event.date;
+    dateEl.textContent = formatDateFr(event.date);
 
     const detailsEl = document.createElement("div");
     detailsEl.className = "event-details";
