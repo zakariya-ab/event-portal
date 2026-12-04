@@ -39,7 +39,7 @@ export const events = [
   {
     id: "conference-devops",
     title: "Conférence DevOps et qualité logicielle",
-    date: "2027-03-03",
+    date: "2027-13-03",
     place: "Amphithéâtre A",
     category: "Conférence",
   },
