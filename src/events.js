@@ -1,33 +1,35 @@
+// Exemples : les dates et les lieux ci-dessous sont fictifs et doivent être
+// remplacés par les dates et salles officielles du Master Génie Logiciel (FSA).
 export const events = [
   {
-    title: "Cloud & CI/CD Workshop",
-    date: "2026-12-12",
-    place: "Room B204",
+    title: "Atelier Git et GitHub pour débuter",
+    date: "2027-01-20",
+    place: "Salle de TP 2",
   },
   {
-    title: "Campus Hackathon Kickoff",
-    date: "2026-12-04",
-    place: "Main Auditorium",
+    title: "Atelier Cloud Computing : déployer avec CI/CD",
+    date: "2027-02-10",
+    place: "Salle de TP 1",
   },
   {
-    title: "Winter Project Showcase",
-    date: "2027-01-15",
-    place: "Innovation Lab",
+    title: "Conférence DevOps et qualité logicielle",
+    date: "2027-03-03",
+    place: "Amphithéâtre A",
   },
   {
-    title: "Open Source Coffee Morning",
-    date: "2026-12-19",
-    place: "Student Lounge",
+    title: "Hackathon Génie Logiciel",
+    date: "2027-04-16",
+    place: "Salle polyvalente",
   },
   {
-    title: "Web Accessibility Seminar",
-    date: "2027-01-08",
-    place: "Lecture Hall A",
+    title: "Journée portes ouvertes du Master",
+    date: "2027-05-08",
+    place: "Hall principal",
   },
   {
-    title: "Web Accessibility Seminar",
-    date: "2027-01-08",
-    place: "Lecture Hall A",
+    title: "Soutenance des mini-projets Cloud",
+    date: "2027-06-15",
+    place: "Amphithéâtre B",
   },
 ];
 
@@ -68,4 +70,22 @@ export function sortEventsByDate(eventList) {
     if (a.date > b.date) return 1;
     return a.title.localeCompare(b.title);
   });
+}
+
+const FRENCH_DATE_FORMAT = new Intl.DateTimeFormat("fr-FR", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+// Formate une date ISO "AAAA-MM-JJ" en français, par ex. "15 janvier 2027".
+// Une date invalide est renvoyée telle quelle.
+export function formatDateFr(dateString) {
+  if (!isValidIsoDate(dateString)) {
+    return dateString;
+  }
+
+  const [year, month, day] = dateString.split("-").map(Number);
+  return FRENCH_DATE_FORMAT.format(new Date(Date.UTC(year, month - 1, day)));
 }
