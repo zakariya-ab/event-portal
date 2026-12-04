@@ -4,6 +4,7 @@ import {
   CATEGORIES,
   events,
   formatDateFr,
+  getDateBadge,
   getDisplayableEvents,
   isValidEvent,
   sortEventsByDate,
@@ -246,5 +247,19 @@ describe("getDisplayableEvents", () => {
   it("handles an empty list or a non-list", () => {
     assert.deepEqual(getDisplayableEvents([]), []);
     assert.deepEqual(getDisplayableEvents(undefined), []);
+  });
+});
+
+describe("getDateBadge", () => {
+  it("splits a date into day and short French month", () => {
+    assert.deepEqual(getDateBadge("2027-01-20"), { day: "20", month: "janv." });
+    assert.deepEqual(getDateBadge("2027-05-08"), { day: "8", month: "mai" });
+    assert.deepEqual(getDateBadge("2027-12-31"), { day: "31", month: "déc." });
+  });
+
+  it("returns null for invalid or empty dates", () => {
+    assert.equal(getDateBadge("2027-02-30"), null);
+    assert.equal(getDateBadge(""), null);
+    assert.equal(getDateBadge(undefined), null);
   });
 });

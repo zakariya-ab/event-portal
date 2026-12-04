@@ -15,7 +15,9 @@ class FakeElement {
 
   get textContent() {
     return this.children.length > 0
-      ? this.children.map((child) => child.textContent).join("")
+      ? this.children
+          .map((child) => (typeof child === "string" ? child : child.textContent))
+          .join("")
       : this.ownText;
   }
 
@@ -75,6 +77,7 @@ export function createFakeDocument() {
 export function findAll(root, predicate) {
   const found = [];
   for (const child of root.children) {
+    if (typeof child === "string") continue;
     if (predicate(child)) found.push(child);
     found.push(...findAll(child, predicate));
   }

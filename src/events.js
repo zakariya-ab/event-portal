@@ -249,3 +249,33 @@ export function formatDateFr(dateString) {
   const [year, month, day] = dateString.split("-").map(Number);
   return FRENCH_DATE_FORMAT.format(new Date(Date.UTC(year, month - 1, day)));
 }
+
+const BADGE_DAY_FORMAT = new Intl.DateTimeFormat("fr-FR", {
+  day: "numeric",
+  timeZone: "UTC",
+});
+
+const BADGE_MONTH_FORMAT = new Intl.DateTimeFormat("fr-FR", {
+  month: "short",
+  timeZone: "UTC",
+});
+
+/**
+ * Découpe une date ISO en jour et mois abrégé pour le badge d'une carte,
+ * par ex. "2027-01-20" → { day: "20", month: "janv." }.
+ *
+ * @param {string} dateString Date au format ISO "AAAA-MM-JJ".
+ * @returns {{ day: string, month: string } | null} `null` si la date est invalide.
+ */
+export function getDateBadge(dateString) {
+  if (!isValidIsoDate(dateString)) {
+    return null;
+  }
+
+  const [year, month, day] = dateString.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return {
+    day: BADGE_DAY_FORMAT.format(date),
+    month: BADGE_MONTH_FORMAT.format(date),
+  };
+}
