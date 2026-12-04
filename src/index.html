@@ -3,18 +3,45 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Événements du Master Génie Logiciel · FSA</title>
+    <meta name="color-scheme" content="light dark" />
+    <title>Événements Universitaires · FSA</title>
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <main class="container">
-      <header class="page-header">
-        <h1>Événements du Master Génie Logiciel · FSA</h1>
-        <p id="events-count" class="events-count">Chargement des événements…</p>
-      </header>
+    <header class="site-header">
+      <div class="container">
+        <h1 class="site-title">Événements Universitaires · FSA</h1>
+        <p class="site-subtitle">
+          Ateliers, conférences et temps forts de l'année universitaire 2026-2027.
+        </p>
+      </div>
+    </header>
 
-      <ul id="events-list" class="events-list" aria-live="polite"></ul>
+    <main class="container site-main">
+      <section class="events-section" aria-labelledby="events-heading">
+        <div class="section-head">
+          <h2 id="events-heading" class="section-title">Programme</h2>
+          <p id="events-count" class="events-count" aria-live="polite">
+            Chargement des événements…
+          </p>
+        </div>
+
+        <div
+          id="category-filters"
+          class="filters"
+          role="group"
+          aria-label="Filtrer par catégorie"
+        ></div>
+
+        <ul id="events-list" class="events-grid"></ul>
+      </section>
     </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <p>Mini-projet 7 · Cloud Computing · FSA</p>
+      </div>
+    </footer>
 
     <script type="module" src="./app.js"></script>
   </body>
